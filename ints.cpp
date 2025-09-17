@@ -7,98 +7,99 @@
 #include <type_traits>
 #include <cmath>
 
-struct uint128_t {
-    uint64_t hi = 0, lo = 0;
+template<long long _SIZE, typename _HALF, typename _QUART>
+struct uintn_t {
+    _HALF hi = 0, lo = 0;
 
-    constexpr uint128_t() = default;
-    constexpr uint128_t(uint64_t hi, uint64_t lo) noexcept : hi(hi), lo(lo) {}
+    constexpr uintn_t() = default;
+    constexpr uintn_t(_HALF hi, _HALF lo) noexcept : hi(hi), lo(lo) {}
     
     // promote from uint64 to uint128
-    constexpr uint128_t(uint64_t x) noexcept : hi(0), lo(x) {}
+    constexpr uintn_t(unsigned long long x) noexcept : hi(0), lo(x) {}
     // demote from uint128 to unsigned arithmatic type
     template <class T, std::enable_if_t<std::is_integral_v<T> && std::is_unsigned_v<T>, int> = 0>
     explicit constexpr operator T() const noexcept { return static_cast<T>(lo); }
     
-    friend constexpr uint128_t operator+(uint128_t a, uint128_t b) noexcept {
-        uint64_t loSum = a.lo + b.lo;
+    friend constexpr uintn_t operator+(uintn_t a, uintn_t b) noexcept {
+        _HALF loSum = a.lo + b.lo;
         bool loCarry = loSum < a.lo;
          
-        return uint128_t(a.hi + b.hi + loCarry, loSum);
+        return uintn_t(a.hi + b.hi + loCarry, loSum);
     }
-    constexpr uint128_t& operator+=(uint128_t other) noexcept {
-        uint128_t temp = *this + other;
+    constexpr uintn_t& operator+=(uintn_t other) noexcept {
+        uintn_t temp = *this + other;
         hi = temp.hi;
         lo = temp.lo;
         return *this;
     }
-    constexpr uint128_t& operator++() noexcept {
+    constexpr uintn_t& operator++() noexcept {
         return *this += 1;
     }
-    constexpr uint128_t operator++(int) noexcept {
-        uint128_t tmp = *this;
+    constexpr uintn_t operator++(int) noexcept {
+        uintn_t tmp = *this;
         ++(*this);
         return tmp;
     }
 
-    friend constexpr uint128_t operator-(uint128_t a, uint128_t b) noexcept {
-        uint64_t loSub = a.lo - b.lo;
+    friend constexpr uintn_t operator-(uintn_t a, uintn_t b) noexcept {
+        _HALF loSub = a.lo - b.lo;
         bool loBorrow = a.lo < b.lo;
 
-        return uint128_t(a.hi - b.hi - loBorrow, loSub);
+        return uintn_t(a.hi - b.hi - loBorrow, loSub);
     }
-    constexpr uint128_t& operator-=(uint128_t other) noexcept {
-        uint128_t temp = *this - other;
+    constexpr uintn_t& operator-=(uintn_t other) noexcept {
+        uintn_t temp = *this - other;
         hi = temp.hi;
         lo = temp.lo;
         return *this;
     }
-    constexpr uint128_t& operator--() noexcept {
+    constexpr uintn_t& operator--() noexcept {
         return *this -= 1;
     }
-    constexpr uint128_t operator--(int) noexcept {
-        uint128_t tmp = *this;
+    constexpr uintn_t operator--(int) noexcept {
+        uintn_t tmp = *this;
         --(*this);
         return tmp;
     }
 
-    friend constexpr uint128_t operator*(uint128_t a, uint128_t b) noexcept {
-        std::array<uint32_t, 4> aParts = {
-            static_cast<uint32_t>(a.hi >> 32),
-            static_cast<uint32_t>(a.hi),
-            static_cast<uint32_t>(a.lo >> 32),
-            static_cast<uint32_t>(a.lo),
+    friend constexpr uintn_t operator*(uintn_t a, uintn_t b) noexcept {
+        std::array<_QUART, 4> aParts = {
+            static_cast<_QUART>(a.hi >> _SIZE / 4),
+            static_cast<_QUART>(a.hi),
+            static_cast<_QUART>(a.lo >> _SIZE / 4),
+            static_cast<_QUART>(a.lo),
         };
 
-        std::array<uint32_t, 4> bParts = {
-            static_cast<uint32_t>(b.hi >> 32),
-            static_cast<uint32_t>(b.hi),
-            static_cast<uint32_t>(b.lo >> 32),
-            static_cast<uint32_t>(b.lo),
+        std::array<_QUART, 4> bParts = {
+            static_cast<_QUART>(b.hi >> _SIZE / 4),
+            static_cast<_QUART>(b.hi),
+            static_cast<_QUART>(b.lo >> _SIZE / 4),
+            static_cast<_QUART>(b.lo),
         };
 
-        uint64_t lo = bParts[3] * aParts[3]
+        _HALF lo = bParts[3] * aParts[3]
                     + bParts[3] * aParts[2] + bParts[2] * aParts[3];
         
-        uint64_t hi = bParts[3] * aParts[1] + bParts[2] * aParts[2] + bParts[1] * aParts[3]
+        _HALF hi = bParts[3] * aParts[1] + bParts[2] * aParts[2] + bParts[1] * aParts[3]
                     + bParts[3] * aParts[0] + bParts[2] * aParts[1] + bParts[1] * aParts[2] + bParts[0] * aParts[3];
 
-        hi += lo >> 32; // add the overflow from lo to hi
+        hi += lo >> _SIZE / 4; // add the overflow from lo to hi
 
-        return uint128_t(hi, lo);
+        return uintn_t(hi, lo);
     }
-    constexpr uint128_t& operator*=(uint128_t other) noexcept {
-        uint128_t temp = *this * other;
+    constexpr uintn_t& operator*=(uintn_t other) noexcept {
+        uintn_t temp = *this * other;
         hi = temp.hi;
         lo = temp.lo;
         return *this;
     }
 
-    friend constexpr uint128_t operator/(uint128_t a, uint128_t b) noexcept {
+    friend constexpr uintn_t operator/(uintn_t a, uintn_t b) noexcept {
         if (b == 0) {
             return 0; // div by zero is undef behaviour
         }
 
-        uint128_t c;
+        uintn_t c;
         c = 0;
 
         while(a >= b) {
@@ -107,14 +108,14 @@ struct uint128_t {
         }
         return c;
     }
-    constexpr uint128_t& operator/=(uint128_t other) noexcept {
-        uint128_t temp = *this / other;
+    constexpr uintn_t& operator/=(uintn_t other) noexcept {
+        uintn_t temp = *this / other;
         hi = temp.hi;
         lo = temp.lo;
         return *this;
     }
 
-    friend constexpr uint128_t operator%(uint128_t a, uint128_t b) noexcept {
+    friend constexpr uintn_t operator%(uintn_t a, uintn_t b) noexcept {
         if (b == 0) {
             return 0; // div by zero is undef behaviour
         }
@@ -124,78 +125,78 @@ struct uint128_t {
         }
         return a;
     }
-    constexpr uint128_t& operator%=(uint128_t other) noexcept {
-        uint128_t temp = *this % other;
+    constexpr uintn_t& operator%=(uintn_t other) noexcept {
+        uintn_t temp = *this % other;
         hi = temp.hi;
         lo = temp.lo;
         return *this;
     }
 
-    friend constexpr uint128_t operator|(uint128_t a, uint128_t b) noexcept{
-        return uint128_t(a.hi | b.hi, a.lo | b.lo);
+    friend constexpr uintn_t operator|(uintn_t a, uintn_t b) noexcept{
+        return uintn_t(a.hi | b.hi, a.lo | b.lo);
     }
-    friend constexpr uint128_t operator&(uint128_t a, uint128_t b) noexcept{
-        return uint128_t(a.hi & b.hi, a.lo & b.lo);
+    friend constexpr uintn_t operator&(uintn_t a, uintn_t b) noexcept{
+        return uintn_t(a.hi & b.hi, a.lo & b.lo);
     }
-    friend constexpr uint128_t operator^(uint128_t a, uint128_t b) noexcept{
-        return uint128_t(a.hi ^ b.hi, a.lo ^ b.lo);
+    friend constexpr uintn_t operator^(uintn_t a, uintn_t b) noexcept{
+        return uintn_t(a.hi ^ b.hi, a.lo ^ b.lo);
     }
-    friend constexpr uint128_t operator~(uint128_t a) noexcept {
-        return uint128_t(~a.hi, ~a.lo);
+    friend constexpr uintn_t operator~(uintn_t a) noexcept {
+        return uintn_t(~a.hi, ~a.lo);
     }
-    friend constexpr uint128_t operator<<(uint128_t a, unsigned int s) noexcept {
+    friend constexpr uintn_t operator<<(uintn_t a, unsigned int s) noexcept {
         // s is an int because we wont have an int largert than 2,147,483,647
-        uint64_t carry = a.lo >> (64 - s);
-        return uint128_t((a.hi << s) + carry, a.lo << s);
+        _HALF carry = a.lo >> (_SIZE / 2 - s);
+        return uintn_t((a.hi << s) + carry, a.lo << s);
     }
-    friend constexpr uint128_t operator>>(uint128_t a, unsigned int s) noexcept {
+    friend constexpr uintn_t operator>>(uintn_t a, unsigned int s) noexcept {
         // s is an int because we wont have an int largert than 2,147,483,647
-        uint64_t carry = a.hi << (64 - s);
-        return uint128_t(a.hi >> s, (a.lo >> s) + carry);
+        _HALF carry = a.hi << (_SIZE / 2 - s);
+        return uintn_t(a.hi >> s, (a.lo >> s) + carry);
     }
 
-    constexpr uint128_t& operator|=(const uint128_t& b) noexcept {
+    constexpr uintn_t& operator|=(const uintn_t& b) noexcept {
         hi |= b.hi; lo |= b.lo; return *this;
     }
-    constexpr uint128_t& operator&=(const uint128_t& b) noexcept {
+    constexpr uintn_t& operator&=(const uintn_t& b) noexcept {
         hi &= b.hi; lo &= b.lo; return *this;
     }
-    constexpr uint128_t& operator^=(const uint128_t& b) noexcept {
+    constexpr uintn_t& operator^=(const uintn_t& b) noexcept {
         hi ^= b.hi; lo ^= b.lo; return *this;
     }
-    constexpr uint128_t& operator<<=(unsigned int s) noexcept {
-        uint64_t carry = lo >> (64 - s);
+    constexpr uintn_t& operator<<=(unsigned int s) noexcept {
+        _HALF carry = lo >> (_SIZE / 2 - s);
         hi = (hi << s) + carry;
         lo <<= s;
         return *this;
     }
-    constexpr uint128_t& operator>>=(unsigned int s) noexcept {
-        uint64_t carry = hi << (64 - s);
+    constexpr uintn_t& operator>>=(unsigned int s) noexcept {
+        _HALF carry = hi << (_SIZE / 2 - s);
         lo = (lo >> s) + carry;
         hi >>= s;
         return *this;
     }
 
-    friend constexpr bool operator==(const uint128_t& a, const uint128_t& b) noexcept {
+    friend constexpr bool operator==(const uintn_t& a, const uintn_t& b) noexcept {
         return a.hi == b.hi && a.lo == b.lo;
     }
-    friend constexpr bool operator!=(const uint128_t& a, const uint128_t& b) noexcept {
+    friend constexpr bool operator!=(const uintn_t& a, const uintn_t& b) noexcept {
         return a.hi != b.hi || a.lo != b.lo;
     }
-    friend constexpr bool operator>(const uint128_t& a, const uint128_t& b) noexcept {
+    friend constexpr bool operator>(const uintn_t& a, const uintn_t& b) noexcept {
         return (a.hi != b.hi) ? (a.hi > b.hi) : (a.lo > b.lo);
     }
-    friend constexpr bool operator<(const uint128_t& a, const uint128_t& b) noexcept {
+    friend constexpr bool operator<(const uintn_t& a, const uintn_t& b) noexcept {
         return (a.hi != b.hi) ? (a.hi < b.hi) : (a.lo < b.lo);
     }
-    friend constexpr bool operator>=(const uint128_t& a, const uint128_t& b) noexcept {
+    friend constexpr bool operator>=(const uintn_t& a, const uintn_t& b) noexcept {
         return (a.hi != b.hi) ? (a.hi >= b.hi) : (a.lo >= b.lo);
     }
-    friend constexpr bool operator<=(const uint128_t& a, const uint128_t& b) noexcept {
+    friend constexpr bool operator<=(const uintn_t& a, const uintn_t& b) noexcept {
         return (a.hi != b.hi) ? (a.hi <= b.hi) : (a.lo <= b.lo);
     }
 
-    friend uint128_t pow(uint128_t x, uint128_t n) {
+    friend uintn_t pow(uintn_t x, uintn_t n) {
         if (n == 0) {
             return 1;
         }
@@ -203,7 +204,7 @@ struct uint128_t {
             return 0;
         }
 
-        uint128_t y = 1;
+        uintn_t y = 1;
         while(n > 1) {
             if (n & 1) {
                 y = x * y;
@@ -215,12 +216,12 @@ struct uint128_t {
         return x * y;
     }
 
-    friend std::ostream& operator<<(std::ostream& os, uint128_t n) noexcept {
+    friend std::ostream& operator<<(std::ostream& os, uintn_t n) noexcept {
         std::string out;
 
         constexpr long double LOG10_2 = 0.30102999566398119521373889472449L;
 
-        int maxDigits = floor(128 * LOG10_2) + 1;
+        int maxDigits = floor(_SIZE * LOG10_2) + 1;
 
         int zeroCount = 0;
 
@@ -243,9 +244,37 @@ struct uint128_t {
     }
 };
 
-int main(void) {
-    uint128_t a = 0xFF'FF'FF'FF'FF'FF'FF'FF;
-    uint128_t b = 15;
+typedef uintn_t<128,        uint64_t,       uint32_t>       uint128_t;
+typedef uintn_t<256,        uint128_t,      uint64_t>       uint256_t;
+typedef uintn_t<512,        uint256_t,      uint128_t>      uint512_t;
+typedef uintn_t<1024,       uint512_t,      uint256_t>      uint1024_t;
+typedef uintn_t<2048,       uint1024_t,     uint512_t>      uint2048_t;
+typedef uintn_t<4096,       uint2048_t,     uint1024_t>     uint4096_t;
+typedef uintn_t<8192,       uint4096_t,     uint2048_t>     uint8192_t;
+typedef uintn_t<16384,      uint8192_t,     uint4096_t>     uint16384_t;
+typedef uintn_t<32768,      uint16384_t,    uint8192_t>     uint32768_t;
+typedef uintn_t<65536,      uint32768_t,    uint16384_t>    uint65536_t;
+// typedef uintn_t<131072,     uint65536_t,    uint32768_t>    uint131072_t;
+// typedef uintn_t<262144,     uint131072_t,   uint65536_t>    uint262144_t;
+// typedef uintn_t<524288,     uint262144_t,   uint131072_t>   uint524288_t;
+// typedef uintn_t<1048576,    uint524288_t,   uint262144_t>   uint1048576_t;
+// typedef uintn_t<2097152,     uint1048576_t,  uint524288_t>   uint2097152_t;
+// typedef uintn_t<4194304,     uint2097152_t,  uint1048576_t>  uint4194304_t;
+// typedef uintn_t<8388608,     uint4194304_t,  uint2097152_t>  uint8388608_t;
+// typedef uintn_t<16777216,    uint8388608_t,  uint4194304_t>  uint16777216_t;
+// typedef uintn_t<33554432,    uint16777216_t, uint8388608_t>  uint33554432_t;
+// typedef uintn_t<67108864,    uint33554432_t, uint16777216_t> uint67108864_t;
+// typedef uintn_t<134217728,   uint67108864_t, uint33554432_t> uint134217728_t;
+// typedef uintn_t<268435456,    uint134217728_t,  uint67108864_t>   uint268435456_t;
+// typedef uintn_t<536870912,    uint268435456_t,  uint134217728_t>  uint536870912_t;
+// typedef uintn_t<1073741824,   uint536870912_t,  uint268435456_t>  uint1073741824_t;
+// typedef uintn_t<2147483648,   uint1073741824_t, uint536870912_t>  uint2147483648_t;
+// typedef uintn_t<4294967296,   uint2147483648_t, uint1073741824_t> uint4294967296_t;
+// typedef uintn_t<8589934592,   uint4294967296_t, uint2147483648_t> uint8589934592_t;
 
-    std::cout << a + b << std::endl;
+int main(void) {
+    uint65536_t a = 10;
+    uint65536_t b = 28;
+
+    //std::cout << a + b << std::endl;
 }
